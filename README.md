@@ -1,6 +1,6 @@
 # Social AI
 
-A full-stack, AI-powered social media platform in a **monorepo**: React frontend and Go backend. Users can register, create posts with images/videos, generate images with OpenAI DALL-E 3, and search or browse a shared collection.
+A full-stack, AI-powered social media platform built on React frontend and Go backend for users to share images and videos. Users can register, create posts with images/videos, generate images with OpenAI DALL-E 3, and search or browse a shared collection.
 
 ---
 
