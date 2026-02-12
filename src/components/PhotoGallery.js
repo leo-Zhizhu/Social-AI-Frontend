@@ -63,7 +63,6 @@ function PhotoGallery(props) {
   const onDeleteImage = (postId) => {
     if (window.confirm(`Are you sure you want to delete this image?`)) {
       const newImageArr = images.filter((img) => img.postId !== postId);
-      console.log("delete image ", newImageArr);
       const opt = {
         method: "DELETE",
         url: `${BASE_URL}/post/${postId}`,
@@ -74,7 +73,6 @@ function PhotoGallery(props) {
 
       axios(opt)
         .then((res) => {
-          console.log("delete result -> ", res);
           // case1: success
           if (res.status === 200) {
             // step1: set state
@@ -83,8 +81,9 @@ function PhotoGallery(props) {
         })
         .catch((err) => {
           // case2: fail
-          message.error("Delete posts failed!");
-          console.log("Delete posts failed: ", err.message);
+          const errorMsg = err.response?.data?.message || err.response?.data?.error || "Delete posts failed!";
+          message.error(errorMsg);
+          console.error("Delete posts failed: ", err.message);
         });
     }
   };

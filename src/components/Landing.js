@@ -47,6 +47,28 @@ const HeaderContainer = styled.div`
   align-items: center;
 `;
 
+const ImageContainer = styled.div`
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+`;
+
+const GeneratedImage = styled.img`
+  max-width: 100%;
+  height: auto;
+  max-height: 512px;
+  border-radius: 8px;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+  
+  &:hover {
+    transform: scale(1.02);
+  }
+`;
+
 export default function Landing() {
   const [index, setIndex] = useState(-1);
   const [inputValue, setInputValue] = useState(""); // State to store the input value
@@ -64,8 +86,8 @@ export default function Landing() {
       setSlicedPhotos([
         {
           src: generatedImageUrl,
-          width: 200,
-          height: 200,
+          width: 512,
+          height: 512,
         },
       ]);
       return;
@@ -76,6 +98,10 @@ export default function Landing() {
     try {
       setIsGeneratingImage(true);
 
+      console.log("=== IMAGE GENERATION START ===");
+      console.log("Prompt:", inputValue);
+      console.log("API Key exists:", !!process.env.REACT_APP_OPENAI_KEY);
+      
       const response = await openai.images.generate({
         model: "dall-e-3",
         prompt: inputValue,
@@ -83,15 +109,55 @@ export default function Landing() {
         size: "1024x1024",
       });
 
-      const image_url = response.data[0].url;
-      setGeneratedImageUrl(image_url);
+      console.log("=== IMAGE GENERATION SUCCESS ===");
+      console.log("Response:", response);
+      console.log("Response data:", response.data);
+      
+      if (response.data && response.data[0] && response.data[0].url) {
+        const image_url = response.data[0].url;
+        console.log("Image URL:", image_url);
+        setGeneratedImageUrl(image_url);
+      } else {
+        console.error("Unexpected response format:", response);
+        message.error("Image generated but URL not found in response.");
+      }
     } catch (err) {
-      message.error(
-        "Something went wrong with AI generated image. Please try again."
-      );
-      console.log("AI generated image failed: ", err.message);
+      console.error("=== IMAGE GENERATION ERROR ===");
+      console.error("Error object:", err);
+      console.error("Error message:", err.message);
+      console.error("Error status:", err.status);
+      console.error("Error response:", err.response);
+      
+      if (err.response) {
+        // OpenAI API error response
+        const status = err.response.status;
+        const errorData = err.response.data;
+        console.error("API Error Status:", status);
+        console.error("API Error Data:", errorData);
+        
+        let errorMessage = "Something went wrong with AI generated image. Please try again.";
+        
+        if (status === 500) {
+          errorMessage = "OpenAI server error. Please try again in a moment.";
+        } else if (status === 401) {
+          errorMessage = "Invalid API key. Please check your OpenAI API key.";
+        } else if (status === 429) {
+          errorMessage = "Rate limit exceeded. Please wait a moment before trying again.";
+        } else if (errorData?.error?.message) {
+          errorMessage = errorData.error.message;
+        }
+        
+        message.error(errorMessage);
+      } else if (err.request) {
+        console.error("No response received from OpenAI API");
+        message.error("Network error. Please check your internet connection.");
+      } else {
+        console.error("Error setting up request:", err.message);
+        message.error(`Error: ${err.message}`);
+      }
     } finally {
       setIsGeneratingImage(false);
+      console.log("=== IMAGE GENERATION END ===");
     }
   };
 
@@ -209,12 +275,21 @@ export default function Landing() {
           </IconButton>
         </Paper>
       </HeaderContainer>
-      <PhotoAlbum
-        photos={slicedPhotos}
-        layout="rows"
-        targetRowHeight={200}
-        onClick={({ index }) => setIndex(index)}
-      />
+      {generatedImageUrl && (
+        <ImageContainer>
+          <GeneratedImage
+            src={generatedImageUrl}
+            alt="AI Generated Image"
+            onClick={() => setIndex(0)}
+            onError={(e) => {
+              console.error("Image load error:", e);
+              console.error("Failed to load image URL:", generatedImageUrl);
+              message.error("Failed to load generated image. The image URL may have expired.");
+              setGeneratedImageUrl(null);
+            }}
+          />
+        </ImageContainer>
+      )}
       <Lightbox
         slides={slicedPhotos}
         open={index >= 0}
